@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hafalan Juz 29 dan 30</title>
+<meta name="claude:search" content="Alat latihan menghafal Al-Qur'an Juz 29 dan Juz 30. Pengguna memilih surah dan rentang ayat, lalu berlatih dengan mode baca berulang yang menyembunyikan kata, kuis menyusun kata ayat yang diacak, setoran bacaan lewat mikrofon yang memunculkan ayat saat kata-katanya cocok, audio qari per ayat, dan laporan murajaah ke orang tua. Tampilan teks Arab rasm Utsmani besar dengan terjemahan Indonesia, warna hijau tua dan emas seperti sampul mushaf.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1512);--ink:light-dark(#13201c,#e9efe9);--soft:light-dark(#5b6b65,#9fb0a9);
+--band:light-dark(#0f4f40,#0f3b31);--bandink:#f3f6f1;--gold:light-dark(#b08a12,#e2bf4a);
+--card:light-dark(#f3f6f4,#13211d);--line:light-dark(#d9e2dd,#243731);--ok:light-dark(#0f7a4f,#4fd39a);--bad:light-dark(#b3261e,#ff8a80);
+--chip:light-dark(#ffffff,#1b2c27)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--band);color:var(--bandink);padding:22px 16px 0}
+.wrap{max-width:1000px;margin:0 auto}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:0 0 6px;font-weight:700}
+.sub{margin:0 0 16px;opacity:.85;max-width:62ch}
+.pick{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr) minmax(0,1fr);gap:10px;padding-bottom:16px}
+label{display:block;font-size:13px;opacity:.85;margin-bottom:4px}
+select,input{width:100%;font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid transparent;padding:8px 10px;background:#fff;color:#13201c}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{flex:none;font:inherit;font-weight:600;color:var(--bandink);background:transparent;border:0;border-radius:12px 12px 0 0;padding:12px 16px;min-height:44px;cursor:pointer;opacity:.8}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+main{padding:18px 16px 40px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;color:var(--soft);font-size:14px}
+.ayah{background:var(--card);border-radius:18px;padding:26px 18px 20px;margin-bottom:14px}
+.ar{font-family:"Amiri Quran","Amiri","Scheherazade New",serif;direction:rtl;text-align:center;font-size:clamp(28px,6.4vw,42px);line-height:2.1;margin:0;word-spacing:.08em}
+.ar .w{display:inline-block;padding:0 .08em;border-radius:8px;transition:color .2s,background .2s}
+.ar .h{color:transparent;background:var(--line);user-select:none}
+.ar .g{color:var(--ok)} .ar .x{color:var(--bad)}
+.num{font-family:"Amiri Quran",serif;color:var(--gold);font-size:.8em;margin-inline-start:.2em}
+.tr{color:var(--soft);text-align:center;margin:10px auto 0;max-width:62ch;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.c{justify-content:center}
+button.b{font:inherit;font-weight:600;min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+button.p{background:var(--band);color:var(--bandink);border-color:var(--band)}
+button.big{font-size:18px;padding:14px 22px}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;min-height:44px;padding:8px 12px;border:0;background:var(--chip);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--gold);color:#1a1400;font-weight:700}
+.count{font-size:44px;font-weight:700;line-height:1;color:var(--band)}
+:root[data-theme=dark] .count{color:var(--gold)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .count{color:var(--gold)}}
+.bar{height:8px;background:var(--line);border-radius:8px;overflow:hidden;flex:1 1 120px}
+.bar i{display:block;height:100%;background:var(--gold);width:0}
+.pool,.ans{direction:rtl;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:64px;padding:10px;border-radius:14px}
+.ans{border:2px dashed var(--line);margin-bottom:12px}
+.pool .cw,.ans .cw{font-family:"Amiri Quran",serif;font-size:26px;line-height:1.6;padding:4px 12px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;min-height:44px}
+.ans .cw.g{border-color:var(--ok);color:var(--ok)} .ans .cw.x{border-color:var(--bad);color:var(--bad)}
+.msg{text-align:center;font-weight:600;min-height:1.6em;margin:8px 0}
+.msg.g{color:var(--ok)}.msg.x{color:var(--bad)}
+.heard{direction:rtl;font-family:"Amiri Quran",serif;font-size:20px;color:var(--soft);text-align:center;min-height:1.8em;margin:6px 0}
+.note{font-size:14px;color:var(--soft);background:var(--card);border-radius:12px;padding:12px 14px;margin-top:14px}
+.mic{width:88px;height:88px;border-radius:50%;border:0;background:var(--band);color:var(--bandink);cursor:pointer;display:grid;place-items:center}
+.mic.on{background:var(--bad);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 12px color-mix(in srgb,var(--bad) 25%,transparent)}}
+@media(prefers-reduced-motion:reduce){.mic.on{animation:none}.ar .w{transition:none}}
+a{color:var(--band)} :root[data-theme=dark] a{color:var(--gold)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) a{color:var(--gold)}}
+footer{border-top:1px solid var(--line);padding:16px;font-size:13px;color:var(--soft)}
+[hidden]{display:none!important}
+@media(max-width:600px){.pick{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pick>div:first-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <h1>Hafalan Juz 29 dan 30</h1>
+  <p class="sub">Pilih surah dan ayat, lalu ulangi bacaan, susun kata yang diacak, dan setorkan hafalan lewat mikrofon.</p>
+  <div class="pick">
+   <div><label for="surah">Surah</label><select id="surah"></select></div>
+   <div><label for="from">Dari ayat</label><input id="from" type="number" inputmode="numeric" min="1" value="1"></div>
+   <div><label for="to">Sampai ayat</label><input id="to" type="number" inputmode="numeric" min="1" value="5"></div>
+  </div>
+  <nav role="tablist">
+   <button role="tab" id="tab-ulang" aria-selected="true">Baca berulang</button>
+   <button role="tab" id="tab-susun" aria-selected="false">Susun kata</button>
+   <button role="tab" id="tab-setor" aria-selected="false">Setor bacaan</button>
+  </nav>
+ </div>
+</header>
+
+<main class="wrap">
+ <p id="loading">Memuat teks ayat…</p>
+
+ <section id="p-ulang" hidden>
+  <div class="top"><span id="u-pos"></span>
+   <span class="seg" role="group" aria-label="Sembunyikan kata">
+    <button id="u-h0" aria-pressed="true">Tampil semua</button><button id="u-h1" aria-pressed="false">Separuh</button><button id="u-h2" aria-pressed="false">Kata awal</button><button id="u-h3" aria-pressed="false">Tersembunyi</button>
+   </span></div>
+  <div class="ayah"><p class="ar" id="u-ar"></p><p class="tr" id="u-tr"></p></div>
+  <div class="row c" style="margin-bottom:14px">
+   <button class="b" id="u-prev">‹ Sebelumnya</button>
+   <button class="b" id="u-peek">Lihat sebentar</button>
+   <button class="b" id="u-next">Berikutnya ›</button>
+  </div>
+  <div class="ayah row c" style="gap:18px">
+   <div style="text-align:center"><div class="count" id="u-count">0</div><div style="font-size:13px;color:var(--soft)">kali dibaca dari <span id="u-goal">10</span></div></div>
+   <button class="b p big" id="u-plus">Sudah baca 1 kali</button>
+   <button class="b" id="u-reset">Nol lagi</button>
+   <span class="seg" role="group" aria-label="Target ulangan"><button id="g5" aria-pressed="false">5×</button><button id="g10" aria-pressed="true">10×</button><button id="g20" aria-pressed="false">20×</button></span>
+  </div>
+  <div class="ayah">
+   <div class="row c" style="margin-bottom:12px">
+    <button class="b p big" id="a-play">▶ Putar ayat</button>
+    <button class="b" id="a-stop">■ Berhenti</button>
+   </div>
+   <div class="row c" style="gap:14px">
+    <div><label for="a-qari" style="opacity:1">Qari</label><select id="a-qari" style="border:1px solid var(--line)"><option value="Alafasy_128kbps">Mishary Alafasy</option><option value="Husary_128kbps">Mahmoud Khalil Al-Husary</option><option value="Minshawy_Murattal_128kbps">Al-Minshawi (murattal)</option></select></div>
+    <div><label style="opacity:1">Ulangi tiap ayat</label><span class="seg" role="group"><button id="a-r1" aria-pressed="false">1×</button><button id="a-r3" aria-pressed="true">3×</button><button id="a-r5" aria-pressed="false">5×</button></span></div>
+    <div><label style="opacity:1">Kecepatan</label><span class="seg" role="group"><button id="a-s75" aria-pressed="false">0,75×</button><button id="a-s100" aria-pressed="true">1×</button></span></div>
+   </div>
+   <div class="row c" style="margin-top:12px;gap:18px;font-size:15px">
+    <label style="opacity:1;display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="a-gap" checked style="width:22px;min-height:22px"> Beri jeda untuk menirukan</label>
+    <label style="opacity:1;display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="a-auto" checked style="width:22px;min-height:22px"> Lanjut ke ayat berikutnya</label>
+   </div>
+   <p class="msg" id="a-msg" style="font-weight:400;color:var(--soft)"></p>
+  </div>
+  <p class="note">Dengarkan qari, lalu tirukan saat jeda. Naikkan tingkat sembunyi kata saat bacaanmu mulai lancar. Audio per ayat dari everyayah.com.</p>
+ </section>
+
+ <section id="p-susun" hidden>
+  <div class="top"><span id="s-pos"></span>
+   <span class="seg" role="group" aria-label="Jumlah ayat per soal"><button id="s-n1" aria-pressed="true">1 ayat</button><button id="s-n2" aria-pressed="false">2 ayat</button><button id="s-n3" aria-pressed="false">3 ayat</button></span></div>
+  <div class="ayah">
+   <p class="tr" id="s-tr" style="margin:0 auto 12px"></p>
+   <div class="ans" id="s-ans" aria-label="Susunan jawaban"></div>
+   <div class="pool" id="s-pool" aria-label="Kata yang diacak"></div>
+   <p class="msg" id="s-msg"></p>
+  </div>
+  <div class="row c">
+   <button class="b" id="s-hint">Petunjuk 1 kata</button>
+   <button class="b" id="s-undo">Batalkan</button>
+   <button class="b" id="s-shuf">Acak ulang</button>
+   <button class="b p" id="s-check">Periksa</button>
+   <button class="b" id="s-next">Soal berikutnya ›</button>
+  </div>
+  <div class="row c" style="margin-top:14px;font-size:14px;color:var(--soft)">Benar tanpa petunjuk: <b id="s-score" style="margin-inline:6px;color:var(--ink)">0</b> soal</div>
+ </section>
+
+ <section id="p-setor" hidden>
+  <div class="row" style="margin-bottom:12px"><label for="r-name" style="opacity:1;margin:0">Nama</label><input id="r-name" autocomplete="off" placeholder="Nama yang muncul di laporan" style="flex:1 1 200px;border:1px solid var(--line);max-width:340px"></div>
+  <div class="top"><span id="r-pos"></span><span class="row" style="flex:1 1 200px;max-width:320px"><span class="bar"><i id="r-bar"></i></span><span id="r-prog"></span></span></div>
+  <div class="ayah">
+   <p class="ar" id="r-ar"></p>
+   <p class="heard" id="r-heard" aria-live="polite"></p>
+   <p class="msg" id="r-msg" aria-live="polite"></p>
+  </div>
+  <div class="row c" style="gap:14px">
+   <button class="b" id="r-prev">‹</button>
+   <button class="mic" id="r-mic" aria-label="Mulai setor bacaan"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2Z"/></svg></button>
+   <button class="b" id="r-next">›</button>
+  </div>
+  <p class="msg" id="r-mstate" style="font-weight:400;color:var(--soft)"></p>
+  <div class="row c">
+   <button class="b" id="r-hint">Bisikkan kata berikutnya</button>
+   <button class="b" id="r-show">Tampilkan ayat</button>
+   <button class="b" id="r-good">Saya lancar</button>
+   <button class="b" id="r-again">Belum, ulangi</button>
+  </div>
+  <div class="ayah" style="margin-top:14px">
+   <p style="margin:0 0 8px;font-weight:600">Laporan murajaah</p>
+   <p id="l-sum" style="margin:0 0 10px;color:var(--soft);font-size:15px"></p>
+   <div class="row"><button class="b p" id="l-send">Kirim laporan</button><span id="l-msg" style="font-size:14px;color:var(--soft)"></span></div>
+  </div>
+  <p class="note">Ayat muncul kata demi kata saat bacaanmu cocok. Pengecekan ini hanya mencocokkan kata, belum menilai tajwid seperti panjang mad atau dengung. Mikrofon paling baik di Chrome. Kalau pengenal suara menulis huruf Latin, bacaan dicocokkan lewat transliterasi dari Tanzil, jadi hasilnya lebih kasar. Bisikan, Tampilkan ayat dan Saya lancar dicatat terpisah di laporan.</p>
+ </section>
+</main>
+
+<footer><div class="wrap">Teks Al-Qur'an rasm Utsmani dan terjemahan Kementerian Agama RI dari The Noble Qur'an Encyclopedia (quranenc.com), melalui paket quran-json 3.1.2. Transliterasi Latin untuk pencocokan dari Tanzil.net. Teks ditampilkan tanpa diubah. Audio dari everyayah.com. Kemajuan hafalan disimpan di peramban ini, dan laporan dikirim ke Google Sheet orang tua.</div></footer>
+
+<script src="config.js"></script>
+<script src="match.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
