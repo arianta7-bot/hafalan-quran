@@ -33,31 +33,48 @@
     if (Math.max(a.length, b.length) <= 2) return 0;
     return 1 - lev(a, b) / Math.max(a.length, b.length);
   }
-  const THR = 0.6, LOOK = 4;
-  // ayah: teks ayat; heard: teks dari pengenal suara.
-  // Hasil: array true/false per kata ayat (urut), dan skor 0..1.
+  function ok2(w, r) {
+    if (!w || !r) return false;
+    if (w === r) return true;
+    const L = Math.max(w.length, r.length);
+    if (L <= 2) return false;
+    return sim(w, r) >= (L >= 5 ? 0.55 : 0.6);
+  }
+  // Penjajaran urutan (seperti LCS): kata ayat dipasangkan dengan kata yang terdengar
+  // sebanyak mungkin, tanpa terganggu kata lain di depan, di tengah atau di belakangnya.
+  // Dua kata terdengar boleh digabung menjadi satu kata ayat, dan sebaliknya.
   function match(ayah, heard) {
     const W = ayah.split(/\s+/).filter(Boolean).map(skel);
     const R = words(heard).map(w => w.replace(/\u0627/g, '')).filter(Boolean);
-    const ok = W.map(() => false);
-    let j = 0;
-    for (let i = 0; i < W.length; i++) {
-      if (!W[i]) { ok[i] = true; continue; }
-      let best = 0, at = -1, step = 1;
-      for (let k = j; k < Math.min(R.length, j + LOOK); k++) {
-        const s1 = sim(W[i], R[k]);
-        if (s1 > best) { best = s1; at = k; step = 1; }
-        if (k + 1 < R.length) {
-          const s2 = sim(W[i], R[k] + R[k + 1]);
-          if (s2 > best + 0.05) { best = s2; at = k; step = 2; }
-        }
+    const n = W.length, m = R.length;
+    const dp = Array.from({ length: n + 1 }, () => new Int16Array(m + 1));
+    const bt = Array.from({ length: n + 1 }, () => new Int8Array(m + 1));
+    for (let i = 1; i <= n; i++) {
+      for (let k = 1; k <= m; k++) {
+        let best = dp[i - 1][k], how = 1;
+        if (dp[i][k - 1] > best) { best = dp[i][k - 1]; how = 2; }
+        if (!W[i - 1] && dp[i - 1][k] + 1 > best) { best = dp[i - 1][k] + 1; how = 6; }
+        if (ok2(W[i - 1], R[k - 1]) && dp[i - 1][k - 1] + 1 > best) { best = dp[i - 1][k - 1] + 1; how = 3; }
+        if (k > 1 && ok2(W[i - 1], R[k - 2] + R[k - 1]) && dp[i - 1][k - 2] + 1 > best) { best = dp[i - 1][k - 2] + 1; how = 4; }
+        if (i > 1 && ok2(W[i - 2] + W[i - 1], R[k - 1]) && dp[i - 2][k - 1] + 2 > best) { best = dp[i - 2][k - 1] + 2; how = 5; }
+        dp[i][k] = best; bt[i][k] = how;
       }
-      if (best >= THR) { ok[i] = true; j = at + step; }
     }
-    const score = W.length ? ok.filter(Boolean).length / W.length : 0;
+    const ok = W.map(w => !w);
+    let i = n, k = m;
+    while (i > 0 && k > 0) {
+      const h = bt[i][k];
+      if (h === 1) i--;
+      else if (h === 2) k--;
+      else if (h === 3) { ok[i - 1] = true; i--; k--; }
+      else if (h === 4) { ok[i - 1] = true; i--; k -= 2; }
+      else if (h === 5) { ok[i - 1] = ok[i - 2] = true; i -= 2; k--; }
+      else if (h === 6) { i--; }
+      else break;
+    }
+    const score = n ? ok.filter(Boolean).length / n : 0;
     return { ok, score };
   }
-
   // Pencocokan lewat transliterasi Latin, dipakai bila pengenal suara hanya menulis huruf Latin.
   function lskel(w) {
     return (w || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')

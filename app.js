@@ -101,9 +101,9 @@ function hint() {
 
 /* ---------- Setor bacaan ---------- */
 let listening = false, finals = '', partial = '', lastPiece = '', base = 0, R = null, advanceT = 0;
-function resetSetor() {
+function resetSetor(from) {
   const c = cur(); R = { ok: c.t.split(' ').map(() => false), forced: new Set(), all: false, done: false };
-  base = finals.length; partial = '';
+  base = typeof from === 'number' ? from : finals.length; if (typeof from !== 'number') partial = '';
   $('r-heard').textContent = ''; $('r-msg').textContent = ''; $('r-msg').className = 'msg';
   drawSetor();
 }
@@ -129,13 +129,13 @@ function heard() {
   m.ok.forEach((v, i) => { if (v) R.ok[i] = true; });
   const got = R.ok.filter(Boolean).length, n = R.ok.length;
   if (got === n || (m.score >= 0.85 && m.ok[n - 1])) {
-    R.done = true; R.ok = R.ok.map(() => true);
+    R.done = true; R.ok = R.ok.map(() => true); const endAt = finals.length;
     const c = cur(); if (!R.forced.size && !R.all) { LS.ok[key(c.a)] = true; save(); }
     mark(c.a, R.forced.size || R.all ? 'dibantu' : 'lancar', R.forced.size);
     $('r-msg').textContent = R.forced.size ? 'Bacaan cocok, dengan bisikan.' : 'Bacaan cocok. Ayat berikutnya menyusul.'; $('r-msg').className = 'msg g';
     drawSetor();
     if (S.idx === range().length - 1) $('l-msg').textContent = 'Rentang ayat selesai. Tekan Kirim laporan.';
-    if (listening && S.idx < range().length - 1) { clearTimeout(advanceT); advanceT = setTimeout(() => { S.idx++; resetSetor(); snap(); }, 1600); }
+    if (listening && S.idx < range().length - 1) { clearTimeout(advanceT); advanceT = setTimeout(() => { S.idx++; resetSetor(endAt); heard(); snap(); }, 1600); }
   } else {
     $('r-msg').textContent = `${got} dari ${n} kata cocok`; $('r-msg').className = 'msg';
     drawSetor();
