@@ -4,6 +4,7 @@ Halaman latihan hafalan Al-Qur'an Juz 29 (Al-Mulk sampai Al-Mursalat) dan Juz 30
 
 - **Baca berulang:** audio qari per ayat dengan ulangan dan jeda untuk menirukan, kata bisa disembunyikan bertahap, penghitung ulangan.
 - **Susun kata:** kata dalam 1 sampai 3 ayat diacak lalu disusun kembali.
+- **Sambung ayat:** qari membaca satu ayat acak, peserta menyambung 1 ayat, 3 ayat atau sampai akhir surah; hasilnya ikut masuk laporan.
 - **Setor bacaan:** baca lewat mikrofon (paling baik di Chrome), ayat muncul kata demi kata saat cocok. Hasilnya bisa dikirim sebagai laporan ke Google Sheet orang tua.
 
 Pengecekan bacaan hanya mencocokkan kata, belum menilai tajwid.

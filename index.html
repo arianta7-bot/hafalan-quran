@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hafalan Juz 29 dan 30</title>
-<meta name="claude:search" content="Alat latihan menghafal Al-Qur'an Juz 29 dan Juz 30. Pengguna memilih surah dan rentang ayat, lalu berlatih dengan mode baca berulang yang menyembunyikan kata, kuis menyusun kata ayat yang diacak, setoran bacaan lewat mikrofon yang memunculkan ayat saat kata-katanya cocok, audio qari per ayat, dan laporan murajaah ke orang tua. Tampilan teks Arab rasm Utsmani besar dengan terjemahan Indonesia, warna hijau tua dan emas seperti sampul mushaf.">
+<meta name="claude:search" content="Alat latihan menghafal Al-Qur'an Juz 29 dan Juz 30. Pengguna memilih surah dan rentang ayat, lalu berlatih dengan mode baca berulang yang menyembunyikan kata, kuis menyusun kata ayat yang diacak, setoran bacaan lewat mikrofon yang memunculkan ayat saat kata-katanya cocok, audio qari per ayat, permainan sambung ayat dari bacaan qari, dan laporan murajaah ke orang tua. Tampilan teks Arab rasm Utsmani besar dengan terjemahan Indonesia, warna hijau tua dan emas seperti sampul mushaf.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
@@ -65,6 +65,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 @media(prefers-reduced-motion:reduce){.mic.on{animation:none}.ar .w{transition:none}}
 a{color:var(--band)} :root[data-theme=dark] a{color:var(--gold)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) a{color:var(--gold)}}
+#g-done li{background:var(--card);border-radius:10px;padding:8px 12px}#g-done li.g{color:var(--ok)}#g-done li.x{color:var(--bad)}
 footer{border-top:1px solid var(--line);padding:16px;font-size:13px;color:var(--soft)}
 [hidden]{display:none!important}
 @media(max-width:600px){.pick{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pick>div:first-child{grid-column:1/-1}}
@@ -84,6 +85,7 @@ footer{border-top:1px solid var(--line);padding:16px;font-size:13px;color:var(--
    <button role="tab" id="tab-ulang" aria-selected="true">Baca berulang</button>
    <button role="tab" id="tab-susun" aria-selected="false">Susun kata</button>
    <button role="tab" id="tab-setor" aria-selected="false">Setor bacaan</button>
+   <button role="tab" id="tab-sambung" aria-selected="false">Sambung ayat</button>
   </nav>
  </div>
 </header>
@@ -147,7 +149,6 @@ footer{border-top:1px solid var(--line);padding:16px;font-size:13px;color:var(--
  </section>
 
  <section id="p-setor" hidden>
-  <div class="row" style="margin-bottom:12px"><label for="r-name" style="opacity:1;margin:0">Nama</label><input id="r-name" autocomplete="off" placeholder="Nama yang muncul di laporan" style="flex:1 1 200px;border:1px solid var(--line);max-width:340px"></div>
   <div class="top"><span id="r-pos"></span><span class="row" style="flex:1 1 200px;max-width:320px"><span class="bar"><i id="r-bar"></i></span><span id="r-prog"></span></span></div>
   <div class="ayah">
    <p class="ar" id="r-ar"></p>
@@ -166,12 +167,45 @@ footer{border-top:1px solid var(--line);padding:16px;font-size:13px;color:var(--
    <button class="b" id="r-good">Saya lancar</button>
    <button class="b" id="r-again">Belum, ulangi</button>
   </div>
-  <div class="ayah" style="margin-top:14px">
-   <p style="margin:0 0 8px;font-weight:600">Laporan murajaah</p>
-   <p id="l-sum" style="margin:0 0 10px;color:var(--soft);font-size:15px"></p>
-   <div class="row"><button class="b p" id="l-send">Kirim laporan</button><span id="l-msg" style="font-size:14px;color:var(--soft)"></span></div>
-  </div>
   <p class="note">Ayat muncul kata demi kata saat bacaanmu cocok. Pengecekan ini hanya mencocokkan kata, belum menilai tajwid seperti panjang mad atau dengung. Mikrofon paling baik di Chrome. Kalau pengenal suara menulis huruf Latin, bacaan dicocokkan lewat transliterasi dari Tanzil, jadi hasilnya lebih kasar. Bisikan, Tampilkan ayat dan Saya lancar dicatat terpisah di laporan.</p>
+ </section>
+
+ <section id="p-sambung" hidden>
+  <div class="top"><span id="g-pos"></span><span>Poin: <b id="g-points" style="color:var(--ink)">0</b></span></div>
+  <div class="row" style="gap:14px;margin-bottom:12px">
+   <div><label style="opacity:1">Ayat acak dari</label><span class="seg" role="group"><button id="g-surah" aria-pressed="true">Surah ini</button><button id="g-juz29" aria-pressed="false">Juz 29</button><button id="g-juz30" aria-pressed="false">Juz 30</button></span></div>
+   <div><label style="opacity:1">Sambung sebanyak</label><span class="seg" role="group"><button id="g-n1" aria-pressed="false">1 ayat</button><button id="g-n3" aria-pressed="true">3 ayat</button><button id="g-n0" aria-pressed="false">Sampai akhir surah</button></span></div>
+  </div>
+  <div class="ayah">
+   <p style="margin:0;font-size:14px;color:var(--soft);text-align:center">Bacaan qari</p>
+   <p class="ar" id="g-cue" style="font-size:clamp(24px,5vw,34px)"></p>
+   <div class="row c"><button class="b" id="g-play" hidden>▶ Dengar lagi</button></div>
+  </div>
+  <div class="ayah">
+   <p id="g-tlabel" style="margin:0;font-size:14px;color:var(--soft);text-align:center"></p>
+   <p class="ar" id="g-ar"></p>
+   <p class="heard" id="g-heard" aria-live="polite"></p>
+   <p class="msg" id="g-msg" aria-live="polite"></p>
+  </div>
+  <div class="row c" style="gap:14px">
+   <button class="b p big" id="g-start">Mulai soal baru</button>
+   <button class="mic" id="g-mic" aria-label="Mikrofon" style="width:64px;height:64px"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2Z"/></svg></button>
+  </div>
+  <p class="msg" id="g-mstate" style="font-weight:400;color:var(--soft)"></p>
+  <div class="row c">
+   <button class="b" id="g-hint">Bisikan</button>
+   <button class="b" id="g-skip">Lewati ayat</button>
+   <button class="b" id="g-stop">Cukup sampai sini</button>
+  </div>
+  <ul id="g-done" style="list-style:none;padding:0;margin:14px 0 0;display:grid;gap:4px;font-size:15px"></ul>
+  <p class="note">Qari membaca satu ayat acak, lalu mikrofon menyala otomatis. Sambung ayat berikutnya dari hafalan. Bacaan lancar dapat 10 poin, dengan bisikan 5 poin.</p>
+ </section>
+
+ <section id="lap" class="ayah" style="margin-top:18px">
+  <p style="margin:0 0 8px;font-weight:600">Laporan murajaah</p>
+  <div class="row" style="margin-bottom:10px"><label for="r-name" style="opacity:1;margin:0">Nama</label><input id="r-name" autocomplete="off" placeholder="Nama yang muncul di laporan" style="flex:1 1 200px;border:1px solid var(--line);max-width:340px"></div>
+  <p id="l-sum" style="margin:0 0 10px;color:var(--soft);font-size:15px"></p>
+  <div class="row"><button class="b p" id="l-send">Kirim laporan</button><span id="l-msg" style="font-size:14px;color:var(--soft)"></span></div>
  </section>
 </main>
 

@@ -38,7 +38,7 @@
     if (w === r) return true;
     const L = Math.max(w.length, r.length);
     if (L <= 2) return false;
-    return sim(w, r) >= (L >= 5 ? 0.55 : 0.6);
+    return sim(w, r) >= (L >= 6 ? 0.55 : 0.6);
   }
   // Penjajaran urutan (seperti LCS): kata ayat dipasangkan dengan kata yang terdengar
   // sebanyak mungkin, tanpa terganggu kata lain di depan, di tengah atau di belakangnya.
@@ -112,7 +112,22 @@
     const score = nA ? ok.filter(Boolean).length / nA : 0;
     return { ok, score };
   }
+
+  // Kata hanya dimunculkan berurutan dari awal ayat. Satu kata yang tidak terdengar
+  // boleh dilompati bila kata sesudahnya cocok (paling banyak sekitar 1 dari 8 kata).
+  function progress(hit, forced) {
+    const n = hit.length, vis = hit.map(() => false);
+    const on = i => !!hit[i] || (forced && forced.has(i));
+    const maxGap = Math.max(1, Math.floor(n / 8));
+    let gaps = 0, i = 0;
+    for (; i < n; i++) {
+      if (on(i)) { vis[i] = true; continue; }
+      if (i + 1 < n && on(i + 1) && gaps < maxGap) { gaps++; continue; }
+      break;
+    }
+    return { vis, done: n > 0 && i >= n && vis[n - 1], front: i };
+  }
   function hasArabic(s) { return /[\u0621-\u064A]/.test(s || ''); }
-  const api = { norm, skel, words, sim, match, matchLatin, lskel, hasArabic };
+  const api = { norm, skel, words, sim, match, matchLatin, lskel, progress, hasArabic };
   if (typeof module !== 'undefined') module.exports = api; else root.Cocok = api;
 })(this);

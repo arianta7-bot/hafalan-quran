@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 let DATA = [];
-let S = { n: 67, from: 1, to: 5, tab: 'ulang', idx: 0, hide: 0, goal: 10, k: 1, rep: 3, rate: 1, qari: 'Alafasy_128kbps' };
+let S = { n: 67, from: 1, to: 5, tab: 'ulang', idx: 0, hide: 0, goal: 10, k: 1, rep: 3, rate: 1, qari: 'Alafasy_128kbps', gn: 3, gsc: 'surah' };
 const counts = {};
 let LS = {};
 try { LS = JSON.parse(localStorage.getItem('hafalan.v1') || '{}'); } catch (e) { LS = {}; }
@@ -100,20 +100,33 @@ function hint() {
 }
 
 /* ---------- Setor bacaan ---------- */
-let listening = false, finals = '', partial = '', lastPiece = '', base = 0, R = null, advanceT = 0;
-function resetSetor(from) {
-  const c = cur(); R = { ok: c.t.split(' ').map(() => false), forced: new Set(), all: false, done: false };
-  base = typeof from === 'number' ? from : finals.length; if (typeof from !== 'number') partial = '';
+let listening = false, finals = '', partial = '', lastPiece = '', base = 0, R = null, advanceT = 0, muteUntil = 0;
+const newR = t => ({ hit: t.split(' ').map(() => false), vis: t.split(' ').map(() => false), forced: new Set(), all: false, done: false });
+function freshListen() { base = finals.length; partial = ''; lastPiece = ''; }
+function resetSetor() {
+  R = newR(cur().t); freshListen();
   $('r-heard').textContent = ''; $('r-msg').textContent = ''; $('r-msg').className = 'msg';
   drawSetor();
 }
+function wordsHtml(t, st, a) {
+  return t.split(' ').map((x, i) => {
+    const f = st.forced.has(i), g = st.done || st.vis[i];
+    const cls = f ? '' : g ? ' g' : st.all ? ' x' : ' h';
+    return `<span class="w${cls}">${esc(x)}</span>`;
+  }).join(' ') + `<span class="num">﴿${AR(a)}﴾</span>`;
+}
+// Cocokkan teks yang terdengar dengan satu ayat; hasilnya hanya menambah kata yang cocok.
+function judge(st, ay, h) {
+  const m = Cocok.hasArabic(lastPiece || h) ? Cocok.match(ay.t, h) : Cocok.matchLatin(ay.t, ay.tl || '', h);
+  m.ok.forEach((v, i) => { if (v) st.hit[i] = true; });
+  const p = Cocok.progress(st.hit, st.forced);
+  st.vis = p.vis;
+  if (p.done) st.done = true;
+  return st.vis.filter(Boolean).length;
+}
 function drawSetor() {
   const c = cur(); pos('r-pos');
-  const w = c.t.split(' ');
-  $('r-ar').innerHTML = w.map((x, i) => {
-    const g = R.ok[i], f = R.forced.has(i);
-    return `<span class="w${g ? ' g' : f || R.all ? (R.all && !g ? ' x' : '') : ' h'}">${esc(x)}</span>`;
-  }).join(' ') + `<span class="num">﴿${AR(c.a)}﴾</span>`;
+  $('r-ar').innerHTML = wordsHtml(c.t, R, c.a);
   const r = range(); const done = r.filter(x => LS.ok[key(x.a)]).length;
   $('r-bar').style.width = (100 * done / r.length) + '%';
   $('r-prog').textContent = `${done}/${r.length} lancar`;
@@ -121,41 +134,42 @@ function drawSetor() {
   $('r-good').textContent = LS.ok[key(c.a)] ? 'Sudah ditandai lancar' : 'Saya lancar';
 }
 function heard() {
+  if (S.tab === 'sambung') return heardG();
   const h = (finals.slice(base) + ' ' + partial).trim();
   $('r-heard').textContent = h;
   if (!h || R.done) return;
-  const c0 = cur();
-  const m = Cocok.hasArabic(lastPiece || h) ? Cocok.match(c0.t, h) : Cocok.matchLatin(c0.t, c0.tl || '', h);
-  m.ok.forEach((v, i) => { if (v) R.ok[i] = true; });
-  const got = R.ok.filter(Boolean).length, n = R.ok.length;
-  if (got === n || (m.score >= 0.85 && m.ok[n - 1])) {
-    R.done = true; R.ok = R.ok.map(() => true); const endAt = finals.length;
-    const c = cur(); if (!R.forced.size && !R.all) { LS.ok[key(c.a)] = true; save(); }
+  const c = cur();
+  const got = judge(R, c, h), n = R.hit.length;
+  if (R.done) {
+    if (!R.forced.size && !R.all) { LS.ok[key(c.a)] = true; save(); }
     mark(c.a, R.forced.size || R.all ? 'dibantu' : 'lancar', R.forced.size);
-    $('r-msg').textContent = R.forced.size ? 'Bacaan cocok, dengan bisikan.' : 'Bacaan cocok. Ayat berikutnya menyusul.'; $('r-msg').className = 'msg g';
+    $('r-msg').textContent = R.forced.size ? 'Bacaan cocok, dengan bisikan.' : 'Bacaan cocok. Lanjutkan ayat berikutnya.'; $('r-msg').className = 'msg g';
     drawSetor();
     if (S.idx === range().length - 1) $('l-msg').textContent = 'Rentang ayat selesai. Tekan Kirim laporan.';
-    if (listening && S.idx < range().length - 1) { clearTimeout(advanceT); advanceT = setTimeout(() => { S.idx++; resetSetor(endAt); heard(); snap(); }, 1600); }
+    if (listening && S.idx < range().length - 1) { clearTimeout(advanceT); advanceT = setTimeout(() => { S.idx++; resetSetor(); flushMic(); snap(); }, 900); }
   } else {
-    $('r-msg').textContent = `${got} dari ${n} kata cocok`; $('r-msg').className = 'msg';
+    $('r-msg').textContent = `${got} dari ${n} kata sudah muncul`; $('r-msg').className = 'msg';
     drawSetor();
   }
 }
-function micState(t) { $('r-mstate').textContent = t; }
+function micState(t) { $('r-mstate').textContent = t; $('g-mstate').textContent = t; }
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, keep = false;
 function setListening(on) {
   listening = on;
-  $('r-mic').classList.toggle('on', on);
-  $('r-mic').setAttribute('aria-label', on ? 'Berhenti' : 'Mulai setor bacaan');
+  for (const id of ['r-mic', 'g-mic']) { $(id).classList.toggle('on', on); $(id).setAttribute('aria-label', on ? 'Berhenti' : 'Mulai mikrofon'); }
 }
 function stopMic() { keep = false; if (rec) try { rec.stop(); } catch (e) {} }
+// Mulai sesi pengenal suara yang baru, supaya sisa bacaan ayat sebelumnya tidak ikut dicocokkan.
+function flushMic() { muteUntil = Date.now() + 500; freshListen(); if (rec && keep) try { rec.abort(); } catch (e) {} }
+function ensureMic() { if (keep) return; if (listening && rec) { keep = true; return; } startMic(); }
 function startMic() {
   if (!SR) { micState('Peramban ini belum punya pengenal suara. Buka halaman ini di Chrome, atau nilai bacaanmu sendiri dengan tombol di bawah.'); return; }
   if (listening || keep) { stopMic(); micState('Mikrofon berhenti. Tekan lagi untuk lanjut.'); return; }
   rec = new SR();
   rec.lang = 'ar-SA'; rec.continuous = true; rec.interimResults = true;
   rec.onresult = e => {
+    if (Date.now() < muteUntil) return;
     let int = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const t = e.results[i][0].transcript;
@@ -173,7 +187,7 @@ function startMic() {
   rec.onend = () => {
     if (keep) { try { rec.start(); return; } catch (e) {} }
     setListening(false);
-    if (!/ditolak|tidak tersedia|internet/.test($('r-mstate').textContent)) micState('Mikrofon berhenti. Tekan lagi untuk lanjut.');
+    if (!/ditolak|tidak tersedia|internet/.test($('r-mstate').textContent) && S.tab !== 'sambung') micState('Mikrofon berhenti. Tekan lagi untuk lanjut.');
   };
   keep = true;
   try { rec.start(); } catch (e) { keep = false; micState('Mikrofon tidak bisa dimulai. Coba tekan lagi.'); }
@@ -184,7 +198,7 @@ function initDict() {
 
 /* ---------- audio qari ---------- */
 const player = new Audio();
-let played = 0, playing = false, gapT = 0;
+let played = 0, playing = false, gapT = 0, audioMode = 'ulang';
 const pad = n => String(n).padStart(3, '0');
 function aMsg(t) { $('a-msg').textContent = t; }
 function drawAudio() {
@@ -194,7 +208,7 @@ function drawAudio() {
   $('a-play').textContent = playing ? '❚❚ Jeda' : '▶ Putar ayat';
 }
 function playCur() {
-  clearTimeout(gapT);
+  clearTimeout(gapT); audioMode = 'ulang';
   const c = cur();
   player.src = `https://everyayah.com/data/${S.qari}/${pad(S.n)}${pad(c.a)}.mp3`;
   player.playbackRate = S.rate;
@@ -204,6 +218,7 @@ function playCur() {
 }
 function stopAudio(msg) { clearTimeout(gapT); player.pause(); playing = false; played = 0; drawAudio(); aMsg(msg || ''); }
 player.onended = () => {
+  if (audioMode === 'sambung') return afterCue();
   if (!playing) return;
   played++;
   const gap = $('a-gap').checked ? Math.max(1500, (player.duration || 3) * 1000 / S.rate + 500) : 300;
@@ -214,11 +229,11 @@ player.onended = () => {
     gapT = setTimeout(() => { S.idx++; peek = 0; drawUlang(); snap(); playCur(); }, gap);
   } else { playing = false; drawAudio(); aMsg('Selesai. Tekan Putar untuk mendengar lagi.'); }
 };
-player.onerror = () => { if (playing) stopAudio('Audio ayat ini gagal dimuat. Periksa koneksi internet.'); };
+player.onerror = () => { if (audioMode === 'sambung') { gMsg('Audio qari gagal dimuat. Periksa koneksi internet lalu tekan Dengar lagi.'); return; } if (playing) stopAudio('Audio ayat ini gagal dimuat. Periksa koneksi internet.'); };
 
 /* ---------- laporan ---------- */
 let SES = null;
-function newSession() { SES = { start: Date.now(), n: S.n, from: S.from, to: S.to, res: {}, kuis: 0, kuisN: 0, sent: false }; drawReport(); }
+function newSession() { SES = { start: Date.now(), n: S.n, from: S.from, to: S.to, res: {}, kuis: 0, kuisN: 0, sambung: [], sent: false }; drawReport(); }
 function mark(a, st, hints) {
   const old = SES.res[a];
   if (old && old.st === 'lancar' && st !== 'belum') return;
@@ -233,7 +248,7 @@ function summary() {
 function drawReport() {
   if (!SES || !$('l-sum')) return;
   const m = summary();
-  $('l-sum').textContent = `${sur().la} ayat ${S.from}–${S.to}: ${m.lancar} lancar sendiri, ${m.dibantu} dibantu, ${m.mandiri} dinilai sendiri, ${m.belum} belum. Kuis benar tanpa petunjuk: ${SES.kuis}.`;
+  $('l-sum').textContent = `${sur().la} ayat ${S.from}–${S.to}: ${m.lancar} lancar sendiri, ${m.dibantu} dibantu, ${m.mandiri} dinilai sendiri, ${m.belum} belum. Kuis benar tanpa petunjuk: ${SES.kuis}.` + (SES.sambung.length ? ` Sambung ayat: ${SES.sambung.length} permainan, ${SES.sambung.reduce((a, x) => a + x.lancar, 0)} dari ${SES.sambung.reduce((a, x) => a + x.n, 0)} ayat lancar.` : '');
   const url = (window.HAFALAN_CONFIG || {}).laporanUrl;
   $('l-send').disabled = !url;
   if (!url) $('l-msg').textContent = 'Alamat laporan belum diatur.';
@@ -242,14 +257,19 @@ function sendReport() {
   const url = (window.HAFALAN_CONFIG || {}).laporanUrl; if (!url) return;
   const name = $('r-name').value.trim();
   if (!name) { $('l-msg').textContent = 'Isi nama dulu.'; $('r-name').focus(); return; }
-  const m = summary();
+  let m = summary();
   const lbl = { lancar: 'lancar', dibantu: 'dibantu', mandiri: 'dinilai sendiri', belum: 'belum' };
+  const onlyGame = !Object.keys(SES.res).length && SES.sambung.length;
+  const sum = k => SES.sambung.reduce((a, x) => a + x[k], 0);
+  if (onlyGame) m = { ...m, n: sum('n'), lancar: sum('lancar'), dibantu: sum('dibantu'), mandiri: 0, belum: sum('belum'), list: [] };
+  if (onlyGame) m.persen = Math.round(100 * m.lancar / m.n);
   const body = {
-    nama: name, surah: `${S.n}. ${sur().la}`, ayat: `${S.from}-${S.to}`, jumlah: m.n,
+    nama: name, surah: onlyGame ? [...new Set(SES.sambung.map(x => x.la))].join(', ') : `${S.n}. ${sur().la}`, ayat: onlyGame ? 'sambung ayat' : `${S.from}-${S.to}`, jumlah: m.n,
     lancar: m.lancar, dibantu: m.dibantu, mandiri: m.mandiri, belum: m.belum, persen: m.persen,
     status: m.lancar === m.n ? '100% lancar' : 'Ada yang belum lancar',
     kuis: SES.kuis, menit: Math.max(1, Math.round((Date.now() - SES.start) / 60000)),
-    rincian: m.list.map(x => `${x.a}: ${lbl[x.st]}${x.h ? ' (' + x.h + ' bisikan)' : ''}`).join('; ')
+    rincian: m.list.map(x => `${x.a}: ${lbl[x.st]}${x.h ? ' (' + x.h + ' bisikan)' : ''}`).join('; ') +
+      (SES.sambung.length ? ' | Sambung ayat: ' + SES.sambung.map(x => `${x.la} ${x.k}→${x.n} ayat: ${x.lancar} lancar, ${x.dibantu} dibantu, ${x.belum} terlewat${x.early ? ' (berhenti di tengah)' : ''}`).join('; ') : '')
   };
   $('l-send').disabled = true; $('l-msg').textContent = 'Mengirim…';
   fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
@@ -258,27 +278,112 @@ function sendReport() {
     .finally(() => { $('l-send').disabled = false; });
 }
 
+/* ---------- Sambung ayat ---------- */
+let G = null, points = 0;
+function gMsg(t, cls) { $('g-msg').textContent = t; $('g-msg').className = 'msg' + (cls ? ' ' + cls : ''); }
+function pickGame() {
+  let pool = S.gsc === 'surah' ? [sur()] : DATA.filter(x => x.juz === (S.gsc === 'juz29' ? 29 : 30));
+  pool = pool.filter(x => x.v.length > 1);
+  const total = pool.reduce((a, x) => a + x.v.length - 1, 0);
+  let r = Math.floor(Math.random() * total), s = pool[0];
+  for (const x of pool) { if (r < x.v.length - 1) { s = x; break; } r -= x.v.length - 1; }
+  const k = 1 + Math.floor(Math.random() * (s.v.length - 1));
+  const last = S.gn ? Math.min(s.v.length, k + S.gn) : s.v.length;
+  const targets = []; for (let a = k + 1; a <= last; a++) targets.push(a);
+  return { s, k, targets, ti: 0, res: [], R: newR(s.v[k][0]), phase: 'listen', t0: Date.now() };
+}
+const gAyah = (a) => ({ a, t: G.s.v[a - 1][0], tl: G.s.v[a - 1][2] });
+function drawGame() {
+  for (const v of [1, 3, 0]) $('g-n' + v).setAttribute('aria-pressed', S.gn === v);
+  for (const v of ['surah', 'juz29', 'juz30']) $('g-' + v).setAttribute('aria-pressed', S.gsc === v);
+  $('g-surah').textContent = sur().la;
+  $('g-points').textContent = points;
+  const live = G && G.phase !== 'end';
+  $('g-play').hidden = !G; $('g-hint').disabled = !live || G.phase !== 'recite'; $('g-skip').disabled = !live || G.phase !== 'recite'; $('g-stop').disabled = !live;
+  if (!G) {
+    $('g-pos').textContent = 'Tekan Mulai, dengarkan qari, lalu sambung ayat berikutnya dari hafalan.';
+    $('g-cue').innerHTML = ''; $('g-ar').innerHTML = ''; $('g-done').innerHTML = ''; $('g-tlabel').textContent = '';
+    return;
+  }
+  const n = G.targets.length;
+  $('g-pos').textContent = `${G.s.la}: qari membaca ayat ${G.k}, kamu sambung ${n === 1 ? 'ayat ' + G.targets[0] : 'ayat ' + G.targets[0] + '–' + G.targets[n - 1]}`;
+  $('g-cue').innerHTML = esc(G.s.v[G.k - 1][0]) + `<span class="num">﴿${AR(G.k)}﴾</span>`;
+  const lbl = { lancar: 'lancar', dibantu: 'dibantu', belum: 'terlewat' };
+  $('g-done').innerHTML = G.res.map(x => `<li class="${x.st === 'lancar' ? 'g' : x.st === 'belum' ? 'x' : ''}">Ayat ${x.a}: ${lbl[x.st]}${x.h ? ' (' + x.h + ' bisikan)' : ''}</li>`).join('');
+  if (G.phase === 'end') { $('g-ar').innerHTML = ''; $('g-tlabel').textContent = ''; return; }
+  const a = G.targets[G.ti];
+  $('g-tlabel').textContent = G.phase === 'listen' ? 'Dengarkan qari…' : `Giliranmu: ayat ${a} (${G.ti + 1} dari ${n})`;
+  $('g-ar').innerHTML = G.phase === 'listen' ? '' : wordsHtml(gAyah(a).t, G.R, a);
+}
+function playCue() {
+  if (!G) return;
+  stopMic(); clearTimeout(advanceT);
+  audioMode = 'sambung'; G.phase = 'listen'; drawGame();
+  player.src = `https://everyayah.com/data/${S.qari}/${pad(G.s.n)}${pad(G.k)}.mp3`;
+  player.playbackRate = 1;
+  gMsg('Qari membaca ayat ' + G.k + '…');
+  player.play().catch(() => gMsg('Audio tidak bisa diputar. Tekan Dengar lagi.'));
+}
+function afterCue() {
+  if (!G || G.phase === 'end') return;
+  G.phase = 'recite'; G.R = newR(gAyah(G.targets[G.ti]).t); freshListen();
+  gMsg('Giliranmu. Sambung dengan ayat ' + G.targets[G.ti] + '.');
+  drawGame(); ensureMic(); setTimeout(flushMic, 50);
+}
+function startGame() { clearTimeout(advanceT); G = pickGame(); $('g-heard').textContent = ''; playCue(); }
+function nextTarget(st, hints) {
+  const a = G.targets[G.ti];
+  G.res.push({ a, st, h: hints || 0 });
+  points += st === 'lancar' ? 10 : st === 'dibantu' ? 5 : 0;
+  if (G.ti < G.targets.length - 1) {
+    G.R.done = true; G.R.all = st === 'belum'; drawGame();
+    clearTimeout(advanceT);
+    advanceT = setTimeout(() => { G.ti++; G.R = newR(gAyah(G.targets[G.ti]).t); $('g-heard').textContent = ''; flushMic(); drawGame(); gMsg('Lanjutkan ayat ' + G.targets[G.ti] + '.'); }, 900);
+  } else endGame(false);
+}
+function endGame(early) {
+  if (!G) return;
+  clearTimeout(advanceT); stopMic();
+  if (early && G.phase === 'recite') { for (let i = G.ti; i < G.targets.length; i++) if (!G.res.find(x => x.a === G.targets[i])) G.res.push({ a: G.targets[i], st: 'belum', h: 0, stop: true }); }
+  G.phase = 'end';
+  const c = k => G.res.filter(x => x.st === k).length;
+  const lancar = c('lancar'), n = G.targets.length;
+  gMsg(lancar === n ? `MasyaAllah, ${n} ayat tersambung lancar!` : `${lancar} dari ${n} ayat lancar, ${c('dibantu')} dibantu, ${c('belum')} terlewat.`, lancar === n ? 'g' : '');
+  if (SES) { SES.sambung.push({ s: G.s.n, la: G.s.la, k: G.k, n, lancar, dibantu: c('dibantu'), belum: c('belum'), early: !!early }); drawReport(); }
+  drawGame();
+}
+function heardG() {
+  const h = (finals.slice(base) + ' ' + partial).trim();
+  $('g-heard').textContent = h;
+  if (!G || G.phase !== 'recite' || !h || G.R.done) return;
+  const ay = gAyah(G.targets[G.ti]);
+  judge(G.R, ay, h);
+  if (G.R.done) { gMsg(G.R.forced.size ? 'Cocok, dengan bisikan.' : 'Benar!', 'g'); nextTarget(G.R.forced.size ? 'dibantu' : 'lancar', G.R.forced.size); }
+  else drawGame();
+}
+
 /* ---------- umum ---------- */
 function tab(t) {
-  S.tab = t;
-  for (const x of ['ulang', 'susun', 'setor']) { $('tab-' + x).setAttribute('aria-selected', x === t); $('p-' + x).hidden = x !== t; }
-  if (t !== 'setor') stopMic();
-  if (t !== 'ulang') stopAudio();
+  S.tab = t; clearTimeout(advanceT);
+  for (const x of ['ulang', 'susun', 'setor', 'sambung']) { $('tab-' + x).setAttribute('aria-selected', x === t); $('p-' + x).hidden = x !== t; }
+  if (t !== 'setor' && t !== 'sambung') stopMic();
+  stopAudio(); audioMode = 'ulang';
   draw(); snap();
 }
 function draw() {
   if (S.tab === 'ulang') drawUlang();
   if (S.tab === 'susun') newQuiz();
   if (S.tab === 'setor') resetSetor();
+  if (S.tab === 'sambung') drawGame();
 }
-function move(d) { if (S.tab === 'ulang' && playing) stopAudio(); const n = range().length; S.idx = Math.min(Math.max(0, S.idx + d), n - 1); peek = 0; draw(); snap(); }
+function move(d) { if (S.tab === 'ulang' && playing) stopAudio(); if (S.tab === 'setor') setTimeout(flushMic, 0); const n = range().length; S.idx = Math.min(Math.max(0, S.idx + d), n - 1); peek = 0; draw(); snap(); }
 function snap() { hot && hot.snapshot && hot.snapshot(() => S); }
 function onRange() { clampRange(); S.idx = 0; save(); newSession(); draw(); snap(); }
 
 $('surah').onchange = () => { S.n = +$('surah').value; S.from = 1; S.to = Math.min(sur().v.length, 5); onRange(); };
 $('from').onchange = () => { S.from = +$('from').value; if (S.to < S.from) S.to = S.from; onRange(); };
 $('to').onchange = () => { S.to = +$('to').value; onRange(); };
-for (const x of ['ulang', 'susun', 'setor']) $('tab-' + x).onclick = () => tab(x);
+for (const x of ['ulang', 'susun', 'setor', 'sambung']) $('tab-' + x).onclick = () => tab(x);
 $('u-prev').onclick = () => move(-1); $('u-next').onclick = () => move(1);
 for (let i = 0; i < 4; i++) $('u-h' + i).onclick = () => { S.hide = i; drawUlang(); snap(); };
 for (const g of [5, 10, 20]) $('g' + g).onclick = () => { S.goal = g; drawUlang(); snap(); };
@@ -301,12 +406,12 @@ for (const k of [1, 2, 3]) $('s-n' + k).onclick = () => { S.k = k; newQuiz(); sn
 
 $('r-mic').onclick = startMic;
 $('r-prev').onclick = () => move(-1); $('r-next').onclick = () => move(1);
-$('r-hint').onclick = () => { const i = R.ok.findIndex((v, i) => !v && !R.forced.has(i)); if (i >= 0) { R.forced.add(i); drawSetor(); } };
+$('r-hint').onclick = () => { const i = R.vis.findIndex((v, i) => !v && !R.forced.has(i)); if (i >= 0) { R.forced.add(i); const p = Cocok.progress(R.hit, R.forced); R.vis = p.vis; drawSetor(); } };
 $('r-show').onclick = () => { R.all = true; drawSetor(); };
 $('l-send').onclick = sendReport;
 $('r-name').onchange = () => { try { localStorage.setItem('hafalan.nama', $('r-name').value.trim()); } catch (e) {} };
-$('r-good').onclick = () => { const c = cur(); mark(c.a, R.done && !R.all && !R.forced.size ? 'lancar' : (R.forced.size || R.all ? 'dibantu' : 'mandiri'), R.forced.size); LS.ok[key(c.a)] = true; save(); R.all = true; R.ok = R.ok.map(() => true); drawSetor(); if (S.idx < range().length - 1) setTimeout(() => move(1), 700); };
-$('r-again').onclick = () => { delete LS.ok[key(cur().a)]; save(); mark(cur().a, 'belum'); resetSetor(); };
+$('r-good').onclick = () => { const c = cur(); mark(c.a, R.done && !R.all && !R.forced.size ? 'lancar' : (R.forced.size || R.all ? 'dibantu' : 'mandiri'), R.forced.size); LS.ok[key(c.a)] = true; save(); R.all = true; R.done = true; drawSetor(); if (S.idx < range().length - 1) setTimeout(() => { move(1); flushMic(); }, 700); };
+$('r-again').onclick = () => { delete LS.ok[key(cur().a)]; save(); mark(cur().a, 'belum'); resetSetor(); flushMic(); };
 addEventListener('keydown', e => {
   if (/INPUT|SELECT/.test(e.target.tagName)) return;
   if (S.tab === 'susun') return;
@@ -320,6 +425,14 @@ for (const r of [1, 3, 5]) $('a-r' + r).onclick = () => { S.rep = r; drawAudio()
 $('a-s75').onclick = () => { S.rate = 0.75; player.playbackRate = 0.75; drawAudio(); snap(); };
 $('a-s100').onclick = () => { S.rate = 1; player.playbackRate = 1; drawAudio(); snap(); };
 $('a-qari').onchange = () => { S.qari = $('a-qari').value; if (playing) { played = 0; playCur(); } snap(); };
+$('g-start').onclick = startGame;
+$('g-play').onclick = playCue;
+$('g-mic').onclick = () => { if (G && G.phase === 'recite') startMic(); };
+$('g-hint').onclick = () => { if (!G || G.phase !== 'recite') return; const R2 = G.R; const i = R2.vis.findIndex((v, i) => !v && !R2.forced.has(i)); if (i >= 0) { R2.forced.add(i); const p = Cocok.progress(R2.hit, R2.forced); R2.vis = p.vis; if (p.done) { R2.done = true; nextTarget('dibantu', R2.forced.size); } else drawGame(); } };
+$('g-skip').onclick = () => { if (G && G.phase === 'recite') { gMsg('Ayat ' + G.targets[G.ti] + ' dilewati.', 'x'); nextTarget('belum'); } };
+$('g-stop').onclick = () => endGame(true);
+for (const v of [1, 3, 0]) $('g-n' + v).onclick = () => { S.gn = v; drawGame(); snap(); };
+for (const v of ['surah', 'juz29', 'juz30']) $('g-' + v).onclick = () => { S.gsc = v; drawGame(); snap(); };
 function start(d) {
   d = d || {};
   if (LS.last && !d.n) Object.assign(S, LS.last);
