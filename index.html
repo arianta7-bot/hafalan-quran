@@ -10,13 +10,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#0b1512);--ink:light-dark(#13201c,#e9efe9);--soft:light-dark(#5b6b65,#9fb0a9);
---band:light-dark(#0f4f40,#0f3b31);--bandink:#f3f6f1;--gold:light-dark(#b08a12,#e2bf4a);
---card:light-dark(#f3f6f4,#13211d);--line:light-dark(#d9e2dd,#243731);--ok:light-dark(#0f7a4f,#4fd39a);--bad:light-dark(#b3261e,#ff8a80);
---chip:light-dark(#ffffff,#1b2c27)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+--bg:#ffffff;--ink:#13201c;--soft:#5b6b65;--band:#0f4f40;--bandink:#f3f6f1;--gold:#b08a12;
+--card:#f3f6f4;--line:#d9e2dd;--ok:#0f7a4f;--bad:#b3261e;--chip:#ffffff;--glow:rgba(179,38,30,.25)}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1512;--ink:#e9efe9;--soft:#9fb0a9;--band:#0f3b31;--gold:#e2bf4a;
+--card:#13211d;--line:#243731;--ok:#4fd39a;--bad:#ff8a80;--chip:#1b2c27;--glow:rgba(255,138,128,.25)}
+.count,a{color:var(--gold)!important}}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:hidden}
 header{background:var(--band);color:var(--bandink);padding:22px 16px 0}
 .wrap{max-width:1000px;margin:0 auto}
 h1{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:0 0 6px;font-weight:700}
@@ -47,8 +47,6 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 .seg button{font:inherit;font-size:14px;min-height:44px;padding:8px 12px;border:0;background:var(--chip);color:var(--ink);cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--gold);color:#1a1400;font-weight:700}
 .count{font-size:44px;font-weight:700;line-height:1;color:var(--band)}
-:root[data-theme=dark] .count{color:var(--gold)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .count{color:var(--gold)}}
 .bar{height:8px;background:var(--line);border-radius:8px;overflow:hidden;flex:1 1 120px}
 .bar i{display:block;height:100%;background:var(--gold);width:0}
 .pool,.ans{direction:rtl;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:64px;padding:10px;border-radius:14px}
@@ -61,15 +59,26 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 .note{font-size:14px;color:var(--soft);background:var(--card);border-radius:12px;padding:12px 14px;margin-top:14px}
 .mic{width:88px;height:88px;border-radius:50%;border:0;background:var(--band);color:var(--bandink);cursor:pointer;display:grid;place-items:center}
 .mic.on{background:var(--bad);animation:pulse 1.2s infinite}
-@keyframes pulse{50%{box-shadow:0 0 0 12px color-mix(in srgb,var(--bad) 25%,transparent)}}
+@keyframes pulse{50%{box-shadow:0 0 0 12px var(--glow)}}
 @media(prefers-reduced-motion:reduce){.mic.on{animation:none}.ar .w{transition:none}}
-a{color:var(--band)} :root[data-theme=dark] a{color:var(--gold)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) a{color:var(--gold)}}
+a{color:var(--band)}
 #g-done li{background:var(--card);border-radius:10px;padding:8px 12px}#g-done li.g{color:var(--ok)}#g-done li.x{color:var(--bad)}
+/* Tampilan TV: dipakai otomatis di browser smart TV, atau lewat ?tv=1 */
+html.tv body{font-size:24px}
+html.tv .wrap{max-width:1500px}
+html.tv h1{font-size:52px}
+html.tv .sub,html.tv label,html.tv .top,html.tv .note,html.tv .tr,html.tv footer{font-size:22px}
+html.tv .ar{font-size:60px;line-height:2.2}
+html.tv select,html.tv input{font-size:24px;min-height:60px}
+html.tv nav button,html.tv button.b,html.tv .seg button{font-size:24px;min-height:64px;padding:12px 22px}
+html.tv .pool .cw,html.tv .ans .cw{font-size:40px;padding:6px 18px}
+html.tv .mic{width:110px;height:110px}
+html.tv button:focus,html.tv select:focus,html.tv input:focus,html.tv a:focus{outline:6px solid var(--gold);outline-offset:4px;transform:scale(1.06)}
 footer{border-top:1px solid var(--line);padding:16px;font-size:13px;color:var(--soft)}
 [hidden]{display:none!important}
 @media(max-width:600px){.pick{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pick>div:first-child{grid-column:1/-1}}
 </style>
+<script>if(/Web0S|webOS|SmartTV|SMART-TV|Tizen|NetCast/i.test(navigator.userAgent)||/[?&]tv=1/.test(location.search))document.documentElement.className+=' tv';</script>
 </head>
 <body>
 <header>

@@ -164,7 +164,7 @@ function stopMic() { keep = false; if (rec) try { rec.stop(); } catch (e) {} }
 function flushMic() { muteUntil = Date.now() + 500; freshListen(); if (rec && keep) try { rec.abort(); } catch (e) {} }
 function ensureMic() { if (keep) return; if (listening && rec) { keep = true; return; } startMic(); }
 function startMic() {
-  if (!SR) { micState('Peramban ini belum punya pengenal suara. Buka halaman ini di Chrome, atau nilai bacaanmu sendiri dengan tombol di bawah.'); return; }
+  if (!SR) { micState(noMicText()); return; }
   if (listening || keep) { stopMic(); micState('Mikrofon berhenti. Tekan lagi untuk lanjut.'); return; }
   rec = new SR();
   rec.lang = 'ar-SA'; rec.continuous = true; rec.interimResults = true;
@@ -192,8 +192,13 @@ function startMic() {
   keep = true;
   try { rec.start(); } catch (e) { keep = false; micState('Mikrofon tidak bisa dimulai. Coba tekan lagi.'); }
 }
+const isTV = /\btv\b/.test(document.documentElement.className);
+function noMicText() {
+  return isTV ? 'Browser TV ini tidak punya pengenal suara. Untuk setor dan sambung ayat, buka halaman di Chrome HP atau laptop, lalu tampilkan layarnya ke TV.'
+    : 'Peramban ini belum punya pengenal suara. Buka halaman ini di Chrome, atau nilai bacaanmu sendiri dengan tombol di bawah.';
+}
 function initDict() {
-  micState(SR ? 'Tekan tombol mikrofon, lalu baca ayat dari hafalan.' : 'Peramban ini belum punya pengenal suara. Buka halaman ini di Chrome, atau nilai bacaanmu sendiri dengan tombol di bawah.');
+  micState(SR ? 'Tekan tombol mikrofon, lalu baca ayat dari hafalan.' : noMicText());
 }
 
 /* ---------- audio qari ---------- */
@@ -413,7 +418,7 @@ $('r-name').onchange = () => { try { localStorage.setItem('hafalan.nama', $('r-n
 $('r-good').onclick = () => { const c = cur(); mark(c.a, R.done && !R.all && !R.forced.size ? 'lancar' : (R.forced.size || R.all ? 'dibantu' : 'mandiri'), R.forced.size); LS.ok[key(c.a)] = true; save(); R.all = true; R.done = true; drawSetor(); if (S.idx < range().length - 1) setTimeout(() => { move(1); flushMic(); }, 700); };
 $('r-again').onclick = () => { delete LS.ok[key(cur().a)]; save(); mark(cur().a, 'belum'); resetSetor(); flushMic(); };
 addEventListener('keydown', e => {
-  if (/INPUT|SELECT/.test(e.target.tagName)) return;
+  if (/^(INPUT|SELECT|BUTTON|A|TEXTAREA)$/.test(e.target.tagName)) return;
   if (S.tab === 'susun') return;
   if (e.key === 'ArrowLeft') move(1);
   if (e.key === 'ArrowRight') move(-1);
