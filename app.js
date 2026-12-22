@@ -154,22 +154,20 @@ function heard() {
 }
 function micState(t) { $('r-mstate').textContent = t; $('g-mstate').textContent = t; }
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null, keep = false;
+// keep = peserta ingin mikrofon menyala. Tombol mengikuti keep, bukan kabar dari browser,
+// karena sebagian browser (misalnya browser TV) tidak selalu mengirim kabar "selesai".
+let rec = null, keep = false, restartT = 0;
 function setListening(on) {
   listening = on;
   for (const id of ['r-mic', 'g-mic']) { $(id).classList.toggle('on', on); $(id).setAttribute('aria-label', on ? 'Berhenti' : 'Mulai mikrofon'); }
 }
-function stopMic() { keep = false; if (rec) try { rec.stop(); } catch (e) {} }
-// Mulai sesi pengenal suara yang baru, supaya sisa bacaan ayat sebelumnya tidak ikut dicocokkan.
-function flushMic() { muteUntil = Date.now() + 500; freshListen(); if (rec && keep) try { rec.abort(); } catch (e) {} }
-function ensureMic() { if (keep) return; if (listening && rec) { keep = true; return; } startMic(); }
-function startMic() {
-  if (!SR) { micState(noMicText()); return; }
-  if (listening || keep) { stopMic(); micState('Mikrofon berhenti. Tekan lagi untuk lanjut.'); return; }
-  rec = new SR();
-  rec.lang = 'ar-SA'; rec.continuous = true; rec.interimResults = true;
-  rec.onresult = e => {
-    if (Date.now() < muteUntil) return;
+function kill() { const r = rec; rec = null; clearTimeout(restartT); if (r) { try { r.abort(); } catch (e) { try { r.stop(); } catch (e2) {} } } }
+function failMic(t) { keep = false; kill(); setListening(false); micState(t); }
+function begin() {
+  const r = new SR();
+  r.lang = 'ar-SA'; r.continuous = true; r.interimResults = true;
+  r.onresult = e => {
+    if (r !== rec || Date.now() < muteUntil) return;
     let int = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const t = e.results[i][0].transcript;
@@ -178,19 +176,27 @@ function startMic() {
     partial = int; if (int) lastPiece = int;
     heard();
   };
-  rec.onstart = () => { setListening(true); micState('Mendengarkan… bacalah ayat yang tersembunyi.'); };
-  rec.onerror = e => {
-    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { keep = false; micState('Izin mikrofon ditolak. Izinkan mikrofon untuk situs ini di pengaturan peramban.'); }
-    else if (e.error === 'language-not-supported') { keep = false; micState('Pengenal suara bahasa Arab tidak tersedia di peramban ini.'); }
-    else if (e.error === 'network') { micState('Pengenal suara butuh internet. Periksa koneksi lalu coba lagi.'); keep = false; }
+  r.onstart = () => { if (r === rec) micState('Mendengarkan… bacalah ayat yang tersembunyi.'); };
+  r.onerror = e => {
+    if (r !== rec) return;
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') failMic('Izin mikrofon ditolak. Izinkan mikrofon untuk situs ini di pengaturan peramban.');
+    else if (e.error === 'language-not-supported') failMic('Pengenal suara bahasa Arab tidak tersedia di peramban ini.');
+    else if (e.error === 'network') failMic('Pengenal suara butuh internet. Periksa koneksi lalu coba lagi.');
   };
-  rec.onend = () => {
-    if (keep) { try { rec.start(); return; } catch (e) {} }
-    setListening(false);
-    if (!/ditolak|tidak tersedia|internet/.test($('r-mstate').textContent) && S.tab !== 'sambung') micState('Mikrofon berhenti. Tekan lagi untuk lanjut.');
-  };
-  keep = true;
-  try { rec.start(); } catch (e) { keep = false; micState('Mikrofon tidak bisa dimulai. Coba tekan lagi.'); }
+  r.onend = () => { if (r === rec && keep) restartSoon(); };
+  rec = r;
+  try { r.start(); } catch (e) { restartSoon(800); }
+}
+function restartSoon(ms) { clearTimeout(restartT); restartT = setTimeout(() => { if (keep) { kill(); begin(); } }, ms || 250); }
+function stopMic() { keep = false; kill(); setListening(false); }
+// Mulai sesi pengenal suara yang baru, supaya sisa bacaan ayat sebelumnya tidak ikut dicocokkan.
+function flushMic() { muteUntil = Date.now() + 400; freshListen(); if (keep) { kill(); restartSoon(150); } }
+function ensureMic() { if (!keep) startMic(); }
+function startMic() {
+  if (!SR) { micState(noMicText()); return; }
+  if (keep) { stopMic(); micState('Mikrofon berhenti. Tekan lagi untuk lanjut.'); return; }
+  keep = true; setListening(true); micState('Menyalakan mikrofon…');
+  begin();
 }
 const isTV = /\btv\b/.test(document.documentElement.className);
 function noMicText() {
